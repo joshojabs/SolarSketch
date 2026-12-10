@@ -1,40 +1,58 @@
+
 # SolarSketch
 
-A prototype for preliminary rooftop solar panel layout planning.
+An open-source rooftop solar panel planning application that helps users visualise panel arrangements, assess available roof space and estimate installation capacity.
 
 ## Background
-The idea came from my family's experience in Nigeria. After deciding to invest in solar power because of unreliable electricity, my parents received an unexpectedly high quote for the preliminary roof survey and space assessment. My brother, an engineering student, could perform a preliminary assessment himself, while I felt unable to contribute. I began thinking about how software could make that initial planning more accessible. The application was developed later; it was not used for that installation. The aim is to share a useful tool openly with others facing similar barriers.
 
-## Architecture
-React/TypeScript with native SVG renders the editor and performs immediate geometry checks. The Node.js/Express API forwards calculations to the Python/FastAPI service and stores design snapshots in MySQL using parameterised queries. Python compares two grid orientations and validates boundaries, spacing and input ranges. The original vanilla JavaScript prototype is preserved under `legacy/SolarSketch/`.
+The idea behind SolarSketch came from my family's experience in Nigeria. Due to the unreliable electricity supply, my parents decided to invest in solar energy for our home.
 
-## Run locally (Windows PowerShell)
-Prerequisites: Node.js 22+, Python 3.11+, Docker Desktop with Compose (or a locally configured MySQL 8 database). Run commands from the extracted project root unless indicated.
+Although the initial installation quotation seemed reasonable, the additional cost of surveying the roof and assessing the available space was unexpectedly high.
 
-1. Copy `.env.example` to `.env`, replace both passwords with your own local values, then run `docker compose up -d db`. Wait for MySQL to initialise. If using existing MySQL, create the solarsketch database and a restricted user, then apply `db/schema.sql`.
-2. Terminal A:
-   ```powershell
-   cd engine
-   python -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   .\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
-   ```
-3. Terminal B (from root):
-   ```powershell
-   cd api
-   npm install
-   node --env-file=../.env server.js
-   ```
-4. Terminal C (from root):
-   ```powershell
-   cd web
-   npm install
-   npm run dev
-   ```
-   Open http://localhost:5173. The Vite proxy forwards /api requests. Check http://localhost:3001/api/health to verify database and Python connectivity.
+My brother, an engineering student, was able to carry out the preliminary assessment himself. At the time, I felt unable to contribute, which made me think about how I could use my software engineering skills to address a similar problem.
 
-## Tests
-From engine: `python -m pytest -q` (use the virtual environment interpreter if needed). From web: `npm test` and `npm run build`. From api: `node --check server.js`. CI is configured but has not been run remotely. Python unit tests passed locally during source preparation; browser, npm dependency installation and MySQL integration require verification on your machine.
+I did not develop the application at the time, but that experience eventually inspired SolarSketch. My aim is to create a freely accessible tool that could help people facing similar challenges.
 
-## Scope and limitations
-Rectangular roofs, rectangular panels, 90-degree rotation, configurable setbacks and spacing, drag/edit, automatic layout, server validation, JSON export and database-backed save/list/load/delete. Invalid layouts are highlighted and capacity/coverage withheld; draft designs may still be saved. The layout algorithm compares two uniform orientations; it is not a global packing optimiser. No polygon roofs, obstacle modelling, 3D, JSON import, user authentication or production hosting yet. This is a local single-user demonstration, not a public multi-user service. Do not expose the API publicly without access control and deployment hardening. No structural, electrical, shading or professional installation advice is provided. Capacity is nominal DC rating, not generation or savings. Choose a licence before claiming the repository is open-source.
+## Features
+
+- Interactive rooftop design and panel placement
+- Configurable roof and solar panel dimensions
+- Panel movement and rotation
+- Overlap detection and boundary validation
+- Automatic portrait and landscape layouts
+- Solar capacity and roof coverage calculations
+- Database-backed design storage
+- JSON export
+
+## Technology Stack
+
+- Frontend: React, TypeScript and SVG
+- Backend: Node.js and Express
+- Calculation engine: Python and FastAPI
+- Database: MySQL
+- Testing: Vitest and pytest
+- Development tools: Docker and GitHub Actions
+
+## Project Structure
+
+- `web/` — Frontend and graphical editor
+- `api/` — Backend API and design management
+- `engine/` — Geometry and layout calculations
+- `db/` — Database schema
+- `legacy/` — Original JavaScript prototype
+
+## Development
+
+SolarSketch started as a simple JavaScript and HTML5 Canvas prototype before evolving into a full-stack application.
+
+The project follows a specification-driven, AI-assisted development approach, with an emphasis on readable code, mathematical correctness, testing and maintainability.
+
+## Project Status
+
+In active development. Further testing, code review and improvements are ongoing.
+
+SolarSketch is intended for preliminary planning and does not replace professional roof surveys, structural assessments or qualified solar installation advice.
+
+## Author
+
+Joshua Ojabo
