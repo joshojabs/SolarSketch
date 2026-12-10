@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>SolarSketch Minimal</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>SolarSketch</h1>
+<div class="controls">
+  <label>Roof W (m): <input id="roofW" value="6"></label>
+  <label>Roof H (m): <input id="roofH" value="4"></label>
+  <label>Setback (m): <input id="setback" value="0.2"></label>
+  <button onclick="addPanel()">Add Panel</button>
+  <button onclick="autoFill()">Auto Fill</button>
+  <button onclick="clearAll()">Clear</button>
+</div>
+<canvas id="canvas" width="600" height="400"></canvas>
+<div id="summary"></div>
+<script src="script.js"></script>
+</body>
+</html>

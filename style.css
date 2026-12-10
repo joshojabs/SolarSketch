@@ -1,0 +1,5 @@
+body { font-family: sans-serif; padding:12px; }
+.controls { margin-bottom:10px; gap:10px; display:flex; flex-wrap:wrap; }
+canvas { border:2px solid #444; background:#f8f8f8; }
+#summary { margin-top:10px; }
+input { width:60px; }
