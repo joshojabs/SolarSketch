@@ -133,3 +133,62 @@ def panel_contained(panel, polygon, setback=0):
             if separation <= EPS or separation < setback-EPS:
                 return False
     return True
+
+
+def polygon_contained(inner, outer, setback=0):
+    """Strict containment of any simple polygon, including concave outlines."""
+    if not all(strictly_inside(c, outer) for c in inner):
+        return False
+    return all(
+        (sep := segment_distance(a, b, c, d)) > EPS and sep >= setback-EPS
+        for a, b in edges(inner) for c, d in edges(outer)
+    )
+
+
+def polygon_conflict(a, b, clearance=0):
+    """Contact, crossing, enclosure in either direction, or insufficient separation."""
+    # Cheap bounding-box rejection avoids unnecessary segment comparisons.
+    if (max(x for x, _ in a)+clearance+EPS < min(x for x, _ in b)
+        or max(x for x, _ in b)+clearance+EPS < min(x for x, _ in a)
+        or max(y for _, y in a)+clearance+EPS < min(y for _, y in b)
+        or max(y for _, y in b)+clearance+EPS < min(y for _, y in a)):
+        return False
+    if strictly_inside(a[0], b) or strictly_inside(b[0], a):
+        return True
+    for p, q in edges(a):
+        for r, s in edges(b):
+            delta = segment_distance(p, q, r, s)
+            if delta <= EPS or delta < clearance-EPS:
+                return True
+    return False
+
+
+def obstruction_polygons(design, roof, outline):
+    """Validate user-drawn keep-out regions. Overlapping regions are permitted."""
+    raw = design.get('obstructions', [])
+    if not isinstance(raw, list) or len(raw) > 32:
+        raise ValueError('Maximum 32 obstruction areas')
+    result, ids = [], set()
+    for ob in raw:
+        if not isinstance(ob, dict):
+            raise ValueError('Invalid obstruction')
+        identifier, label, clearance = ob.get('id'), ob.get('label'), ob.get('clearance')
+        if not isinstance(identifier, str) or not identifier or identifier in ids:
+            raise ValueError('Unique obstruction IDs required')
+        if not isinstance(label, str) or not label.strip() or len(label) > 60:
+            raise ValueError('Obstruction label must contain 1–60 characters')
+        if not finite(clearance) or not 0 <= clearance <= 10:
+            raise ValueError('Obstruction clearance must be 0–10 metres')
+        ids.add(identifier)
+        poly = roof_polygon({**roof, 'vertices': ob.get('vertices')})
+        # Keep-out areas may straddle a concave edge, or touch a roof edge.
+        # Only reject zones that cannot affect any part of the roof.
+        if not polygon_conflict(poly, outline, clearance):
+            raise ValueError('Obstruction must intersect the roof or its clearance range')
+        result.append((poly, clearance))
+    return result
+
+
+def obstruction_conflict(panel, obstructions):
+    p = panel_polygon(panel)
+    return any(polygon_conflict(p, poly, gap) for poly, gap in obstructions)
