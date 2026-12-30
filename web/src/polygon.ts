@@ -91,3 +91,45 @@ export function panelContained(panel:PanelBounds,poly:Point[],setback=0):boolean
   }
   return true;
 }
+
+// Keep-out regions use the same finite-segment distances as roof containment.
+export type Obstruction={id:string;label:string;vertices:Point[];clearance:number};
+export function polygonContained(inner:Point[],outer:Point[],setback=0):boolean {
+  return inner.every(p=>strictlyInside(p,outer)) &&
+    edges(inner).every(([a,b])=>edges(outer).every(([c,d])=>{
+      const sep=segmentDistance(a,b,c,d);
+      return sep>EPS&&sep>=setback-EPS;
+    }));
+}
+export function polygonConflict(a:Point[],b:Point[],clearance=0):boolean {
+  const bounds=(p:Point[])=>[Math.min(...p.map(q=>q.x)),Math.min(...p.map(q=>q.y)),Math.max(...p.map(q=>q.x)),Math.max(...p.map(q=>q.y))];
+  const [ax,ay,ar,ab]=bounds(a),[bx,by,br,bb]=bounds(b);
+  if(ar+clearance+EPS<bx||br+clearance+EPS<ax||ab+clearance+EPS<by||bb+clearance+EPS<ay)return false;
+  // Edge crossings alone miss complete enclosure, so check both directions.
+  if(strictlyInside(a[0],b)||strictlyInside(b[0],a))return true;
+  return edges(a).some(([p,q])=>edges(b).some(([r,s])=>{
+    const delta=segmentDistance(p,q,r,s);
+    return delta<=EPS||delta<clearance-EPS;
+  }));
+}
+export function validateObstructions(raw:unknown,roof:RoofBounds,outline:Point[]):Obstruction[]{
+  if(raw===undefined)return [];
+  if(!Array.isArray(raw)||raw.length>32)throw Error('Maximum 32 obstruction areas');
+  const ids=new Set<string>();
+  for(const ob of raw){
+    if(!ob||typeof ob.id!=='string'||!ob.id||ids.has(ob.id))throw Error('Unique obstruction IDs required');
+    if(typeof ob.label!=='string'||!ob.label.trim()||ob.label.length>60)throw Error('Obstruction label must contain 1–60 characters');
+    if(!Number.isFinite(ob.clearance)||ob.clearance<0||ob.clearance>10)throw Error('Obstruction clearance must be 0–10 metres');
+    if(!Array.isArray(ob.vertices))throw Error('Obstruction vertices required');
+    const poly=roofPolygon({...roof,vertices:ob.vertices});
+    // Allow roof-edge and partially outside keep-out areas if they affect the roof.
+    if(!polygonConflict(poly,outline,ob.clearance))throw Error('Obstruction must intersect the roof or its clearance range');
+    ids.add(ob.id);
+  }
+  return raw;
+}
+export function panelObstructionConflict(p:PanelBounds,obstructions:Obstruction[]):boolean{
+  const {x,y,width:w,height:h}=p;
+  const footprint=[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
+  return obstructions.some(ob=>polygonConflict(footprint,ob.vertices,ob.clearance));
+}

@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: node --test tests/roof-boundaries.test.mjs
+      - run: node --test tests/roof-boundaries.test.mjs tests/solar-features.test.mjs
       - run: npm install && npm test && npm run build
         working-directory: web
       - run: npm install && node --check server.js

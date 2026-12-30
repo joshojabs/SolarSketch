@@ -1,0 +1,16 @@
+{
+  "roof": {"width":10,"height":8,"setback":0},
+  "obstruction": {"id":"chimney","label":"Chimney","clearance":0,"vertices":[{"x":4,"y":3},{"x":6,"y":3},{"x":6,"y":5},{"x":4,"y":5}]},
+  "cases": [
+    {"description":"Panel clear of obstruction","panel":{"x":1,"y":1,"width":1,"height":2},"accepted":true},
+    {"description":"Panel overlaps obstruction","panel":{"x":3.5,"y":3.5,"width":1,"height":1},"accepted":false},
+    {"description":"Panel within obstruction","panel":{"x":4.5,"y":3.5,"width":1,"height":1},"accepted":false},
+    {"description":"Obstruction enclosed by panel","panel":{"x":3,"y":2,"width":4,"height":4},"accepted":false},
+    {"description":"Panel touches obstruction edge","panel":{"x":2,"y":3.5,"width":2,"height":1},"accepted":false},
+    {"description":"Panel touches obstruction vertex","panel":{"x":2,"y":1,"width":2,"height":2},"accepted":false},
+    {"description":"Panel violates positive clearance","clearance":0.2,"panel":{"x":2.1,"y":3.5,"width":1.8,"height":1},"accepted":false},
+    {"description":"Panel exactly meets positive clearance","clearance":0.2,"panel":{"x":2,"y":3.5,"width":1.8,"height":1},"accepted":true},
+    {"description":"Panel beyond positive clearance","clearance":0.2,"panel":{"x":1.5,"y":3.5,"width":2,"height":1},"accepted":true},
+    {"description":"Rotated footprint overlaps obstruction","panel":{"x":3.5,"y":3.5,"width":2,"height":1,"rotation":90},"accepted":false}
+  ]
+}

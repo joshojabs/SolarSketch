@@ -8,7 +8,15 @@ import {
   type Panel,
   type Roof,
 } from "./geometry";
-import { roofPolygon, MAX_VERTICES, type Point } from "./polygon";
+import {
+  roofPolygon,
+  validateObstructions,
+  MAX_VERTICES,
+  type Point,
+  type Obstruction,
+} from "./polygon";
+import RoofImageTools from "./RoofImageTools";
+import EnergyEstimate from "./EnergyEstimate";
 async function api(path: string, method = "GET", body?: unknown) {
   const r = await fetch("/api" + path, {
     method,
@@ -77,12 +85,17 @@ export default function App() {
       pointer: number;
     } | null>(null); // The draft outline is separate from the saved roof until it validates.
   const [outline, setOutline] = useState<Point[] | null>(null);
+  const [obDraft, setObDraft] = useState<Obstruction | null>(null);
+  const [imageOverlay, setImageOverlay] = useState<string | null>(null);
+  const drawing = outline !== null || obDraft !== null;
   const summary = useMemo(() => inspect(d), [d]);
   const { roof: r, spec: s, panels } = d;
+  const obstacles = d.obstructions ?? [];
   const roofPoints = roofPolygon(r);
   const pointString = (points: Point[]) =>
     points.map((p) => `${p.x},${p.y}`).join(" ");
   function resizeRoof(width: number, height: number) {
+    if (width === r.width && height === r.height) return;
     // Scale existing custom vertices with the drawing dimensions, preserving
     // relative shape. Rectangular legacy roofs remain rectangular.
     const roof: Roof = { ...r, width, height };
@@ -94,9 +107,19 @@ export default function App() {
     // A very small feature could become degenerate after resizing. Do not
     // commit a geometry state that would make the editor invalid.
     try {
-      roofPolygon(roof);
-      patch({ roof });
+      const poly = roofPolygon(roof);
+      const obstructions = obstacles.map((ob) => ({
+        ...ob,
+        vertices: ob.vertices.map((p) => ({
+          x: (p.x / r.width) * width,
+          y: (p.y / r.height) * height,
+        })),
+      }));
+      validateObstructions(obstructions, roof, poly);
+      patch({ roof, obstructions });
+      setImageOverlay(null);
       setOutline(null);
+      setObDraft(null);
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Invalid resized roof");
     }
@@ -105,7 +128,7 @@ export default function App() {
     if (!outline) return;
     try {
       const roof: Roof = { ...r, vertices: outline };
-      roofPolygon(roof); // Reject degenerate or self-intersecting shapes.
+      validateObstructions(obstacles, roof, roofPolygon(roof)); // Roof edits must also keep obstruction zones relevant and valid.
       patch({ roof });
       setOutline(null);
       setStatus("Custom roof outline applied");
@@ -115,24 +138,25 @@ export default function App() {
   }
   function drawPoint(e: PointerEvent<SVGSVGElement>) {
     setSelected(null);
-    if (outline === null || e.button !== 0 || !e.isPrimary) return;
+    if (!drawing || e.button !== 0 || !e.isPrimary) return;
     const q = point(e);
     if (q.x < 0 || q.y < 0 || q.x > r.width || q.y > r.height) {
       setStatus("Choose a point inside the drawing dimensions");
       return;
     }
-    if (outline.length >= MAX_VERTICES) {
+    if ((outline ?? obDraft?.vertices ?? []).length >= MAX_VERTICES) {
       setStatus("Maximum 64 roof vertices");
       return;
     }
     // SVG coordinates are in metres. Snap only when the existing snap option is on.
     const round = (n: number, limit: number) =>
       Math.min(limit, Math.max(0, snap ? Math.round(n * 10) / 10 : n));
-    setOutline((old) =>
-      old === null
-        ? null
-        : [...old, { x: round(q.x, r.width), y: round(q.y, r.height) }],
-    );
+    const vertex = { x: round(q.x, r.width), y: round(q.y, r.height) };
+    if (obDraft)
+      setObDraft((old) =>
+        old ? { ...old, vertices: [...old.vertices, vertex] } : null,
+      );
+    else setOutline((old) => (old === null ? null : [...old, vertex]));
   }
 
   function patch(p: Partial<Design>) {
@@ -152,7 +176,7 @@ export default function App() {
     return p.matrixTransform(el.getScreenCTM()!.inverse());
   }
   function start(e: PointerEvent, p: Panel) {
-    if (outline !== null || e.button !== 0 || !e.isPrimary) return;
+    if (drawing || e.button !== 0 || !e.isPrimary) return;
     e.stopPropagation();
     const q = point(e);
     setSelected(p.id);
@@ -205,7 +229,7 @@ export default function App() {
         </div>
         <div className="actions">
           <button
-            disabled={busy || outline !== null}
+            disabled={busy || drawing}
             onClick={() =>
               run(async () => {
                 const x = await api("/validate", "POST", d);
@@ -268,7 +292,7 @@ export default function App() {
             {outline === null ? (
               <>
                 <button
-                  disabled={busy}
+                  disabled={busy || obDraft !== null}
                   onClick={() => {
                     setOutline([]);
                     setSelected(null);
@@ -280,7 +304,7 @@ export default function App() {
                 {r.vertices && (
                   <>
                     <button
-                      disabled={busy}
+                      disabled={busy || obDraft !== null}
                       onClick={() => {
                         setOutline(r.vertices!.map((p) => ({ ...p })));
                         setSelected(null);
@@ -292,6 +316,7 @@ export default function App() {
                       Edit roof outline
                     </button>
                     <button
+                      disabled={busy || obDraft !== null}
                       onClick={() => {
                         const { vertices, ...rectangle } = r;
                         patch({ roof: rectangle });
@@ -378,6 +403,212 @@ export default function App() {
               </>
             )}
           </div>
+          <RoofImageTools
+            disabled={busy || drawing}
+            setback={r.setback}
+            onApply={(roof, img) => {
+              if (obstacles.length)
+                throw Error(
+                  "Remove existing obstruction areas before applying a different image roof.",
+                );
+              patch({ roof });
+              setImageOverlay(img);
+              setSelected(null);
+              setOutline(null);
+              setStatus("Image roof applied; inspect and correct the outline");
+            }}
+          />
+          {imageOverlay && (
+            <button onClick={() => setImageOverlay(null)}>
+              Hide reference image
+            </button>
+          )}
+          <details
+            className="feature-block"
+            open={obDraft !== null ? true : undefined}
+          >
+            <summary>Obstruction areas ({obstacles.length})</summary>
+            <p className="muted">
+              Draw chimneys, skylights or other keep-out areas. Contact and
+              overlap are invalid, even at zero clearance.
+            </p>
+            {!obDraft ? (
+              <>
+                <button
+                  disabled={busy || drawing || obstacles.length >= 32}
+                  onClick={() => {
+                    setObDraft({
+                      id: crypto.randomUUID(),
+                      label: "Obstruction " + (obstacles.length + 1),
+                      clearance: 0.1,
+                      vertices: [],
+                    });
+                    setSelected(null);
+                    setStatus("Click obstruction vertices in boundary order");
+                  }}
+                >
+                  Draw obstruction
+                </button>
+                {obstacles.map((ob) => (
+                  <div key={ob.id} className="obstruction-list">
+                    <strong>{ob.label}</strong>
+                    <small>{ob.clearance} m clearance</small>
+                    <button
+                      disabled={busy || drawing}
+                      onClick={() => {
+                        setObDraft({
+                          ...ob,
+                          vertices: ob.vertices.map((p) => ({ ...p })),
+                        });
+                        setSelected(null);
+                      }}
+                    >
+                      Edit {ob.label}
+                    </button>
+                    <button
+                      disabled={busy || drawing}
+                      onClick={() => {
+                        patch({
+                          obstructions: obstacles.filter((x) => x.id !== ob.id),
+                        });
+                        setStatus("Obstruction removed");
+                      }}
+                    >
+                      Remove {ob.label}
+                    </button>
+                  </div>
+                ))}
+              </>
+            ) : (
+              <>
+                <label>
+                  Obstruction name
+                  <input
+                    maxLength={60}
+                    value={obDraft.label}
+                    onChange={(e) =>
+                      setObDraft((old) =>
+                        old ? { ...old, label: e.target.value } : null,
+                      )
+                    }
+                  />
+                </label>
+                <Field
+                  label="Obstruction clearance (m)"
+                  value={obDraft.clearance}
+                  min={0}
+                  max={10}
+                  step={0.01}
+                  onChange={(clearance) =>
+                    setObDraft((old) => (old ? { ...old, clearance } : null))
+                  }
+                />
+                <div className="vertex-list">
+                  {obDraft.vertices.map((p, i) => (
+                    <div className="vertex-row" key={i}>
+                      <span>Obstruction vertex {i + 1}</span>
+                      <Field
+                        label="Obstruction X (m)"
+                        value={p.x}
+                        min={0}
+                        max={r.width}
+                        step={0.01}
+                        onChange={(x) =>
+                          setObDraft((old) =>
+                            old
+                              ? {
+                                  ...old,
+                                  vertices: old.vertices.map((q, j) =>
+                                    i === j ? { ...q, x } : q,
+                                  ),
+                                }
+                              : null,
+                          )
+                        }
+                      />
+                      <Field
+                        label="Obstruction Y (m)"
+                        value={p.y}
+                        min={0}
+                        max={r.height}
+                        step={0.01}
+                        onChange={(y) =>
+                          setObDraft((old) =>
+                            old
+                              ? {
+                                  ...old,
+                                  vertices: old.vertices.map((q, j) =>
+                                    i === j ? { ...q, y } : q,
+                                  ),
+                                }
+                              : null,
+                          )
+                        }
+                      />
+                      <button
+                        onClick={() =>
+                          setObDraft((old) =>
+                            old
+                              ? {
+                                  ...old,
+                                  vertices: old.vertices.filter(
+                                    (_, j) => i !== j,
+                                  ),
+                                }
+                              : null,
+                          )
+                        }
+                      >
+                        Remove vertex {i + 1}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  disabled={!obDraft.vertices.length}
+                  onClick={() =>
+                    setObDraft((old) =>
+                      old
+                        ? { ...old, vertices: old.vertices.slice(0, -1) }
+                        : null,
+                    )
+                  }
+                >
+                  Undo obstruction vertex
+                </button>
+                <button
+                  className="primary"
+                  disabled={obDraft.vertices.length < 3}
+                  onClick={() => {
+                    try {
+                      const obstructions = [
+                        ...obstacles.filter((x) => x.id !== obDraft.id),
+                        obDraft,
+                      ];
+                      validateObstructions(obstructions, r, roofPoints);
+                      patch({ obstructions });
+                      setObDraft(null);
+                      setStatus("Obstruction applied");
+                    } catch (e) {
+                      setStatus(
+                        e instanceof Error ? e.message : "Invalid obstruction",
+                      );
+                    }
+                  }}
+                >
+                  Apply obstruction
+                </button>
+                <button
+                  onClick={() => {
+                    setObDraft(null);
+                    setStatus("Obstruction edit cancelled");
+                  }}
+                >
+                  Cancel obstruction edit
+                </button>
+              </>
+            )}
+          </details>
           <h2>02 / Panels</h2>
           <Field
             label="Width (m)"
@@ -411,7 +642,7 @@ export default function App() {
           />
           <button
             className="primary"
-            disabled={busy || outline !== null}
+            disabled={busy || drawing}
             onClick={() =>
               run(async () => {
                 const x = await api("/optimise", "POST", d);
@@ -425,7 +656,7 @@ export default function App() {
           >
             Generate layout
           </button>
-          <button disabled={outline !== null} onClick={add}>
+          <button disabled={busy || drawing} onClick={add}>
             Add panel
           </button>
           <p className="muted">
@@ -437,13 +668,13 @@ export default function App() {
         <section>
           <div className="toolbar">
             <button
-              disabled={!selected}
+              disabled={drawing || !selected}
               onClick={() => selected && update(selected, rotate)}
             >
               Rotate 90°
             </button>
             <button
-              disabled={!selected}
+              disabled={drawing || !selected}
               onClick={() => {
                 patch({ panels: panels.filter((p) => p.id !== selected) });
                 setSelected(null);
@@ -494,9 +725,21 @@ export default function App() {
                   />
                 </pattern>
               </defs>
+              {imageOverlay && (
+                <image
+                  href={imageOverlay}
+                  x={0}
+                  y={0}
+                  width={r.width}
+                  height={r.height}
+                  preserveAspectRatio="none"
+                  pointerEvents="none"
+                />
+              )}
               <polygon
                 points={pointString(roofPoints)}
                 fill="#dce5e9"
+                fillOpacity={imageOverlay ? 0.28 : 1}
                 stroke="#74889a"
                 strokeWidth=".025"
               />
@@ -511,6 +754,41 @@ export default function App() {
                   strokeDasharray=".06 .04"
                   strokeWidth=".02"
                 />
+              )}
+              {obstacles.map((ob) => (
+                <g key={ob.id} pointerEvents="none">
+                  <polygon
+                    points={pointString(ob.vertices)}
+                    fill="#df8b3f"
+                    fillOpacity=".62"
+                    stroke="#a85c25"
+                    strokeWidth=".035"
+                  />
+                  <title>
+                    {ob.label} — {ob.clearance} m clearance
+                  </title>
+                </g>
+              ))}
+              {obDraft && (
+                <g pointerEvents="none">
+                  <polygon
+                    points={pointString(obDraft.vertices)}
+                    fill="#df8b3f"
+                    fillOpacity=".22"
+                    stroke="#bd681e"
+                    strokeDasharray=".08 .04"
+                    strokeWidth=".045"
+                  />
+                  {obDraft.vertices.map((p, i) => (
+                    <circle
+                      key={i}
+                      cx={p.x}
+                      cy={p.y}
+                      r={0.055}
+                      fill="#bd681e"
+                    />
+                  ))}
+                </g>
               )}
               {panels.map((p) => (
                 <rect
@@ -531,8 +809,8 @@ export default function App() {
                   strokeWidth=".035"
                   onPointerDown={(e) => start(e, p)}
                   className="panel"
-                  pointerEvents={outline === null ? "auto" : "none"}
-                  opacity={outline === null ? 1 : 0.35}
+                  pointerEvents={drawing ? "none" : "auto"}
+                  opacity={drawing ? 0.35 : 1}
                 />
               ))}
               {outline !== null && (
@@ -624,9 +902,20 @@ export default function App() {
               not calculated for custom polygons.
             </p>
           )}
+          {obstacles.length > 0 && (
+            <p className="muted">
+              Obstruction clearances are enforced; exact usable area after
+              excluding overlapping keep-out regions is not calculated.
+            </p>
+          )}
           <p role="status" className="message">
             {status}
           </p>
+          <EnergyEstimate
+            design={d}
+            capacity={summary.capacity}
+            disabled={busy || drawing}
+          />
           <div className="storage">
             <h2>03 / Saved designs</h2>
             <input
@@ -636,7 +925,7 @@ export default function App() {
               onChange={(e) => setName(e.target.value)}
             />
             <button
-              disabled={busy || outline !== null}
+              disabled={busy || drawing}
               onClick={() =>
                 run(async () => {
                   await api("/designs", "POST", { name, design: d });
@@ -664,6 +953,8 @@ export default function App() {
                       await api("/validate", "POST", result.design);
                       setD(result.design);
                       setOutline(null);
+                      setObDraft(null);
+                      setImageOverlay(null);
                       setSelected(null);
                       setStatus("Design loaded");
                     })
