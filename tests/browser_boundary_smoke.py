@@ -42,6 +42,7 @@ def screen(page,x,y):
         {'x':x,'y':y})
 
 def canvas_click(page,x,y):
+    page.locator('.canvas svg').scroll_into_view_if_needed()
     coord=screen(page,x,y);page.mouse.click(coord['x'],coord['y'])
 
 def draw(page,roof):
@@ -57,6 +58,7 @@ def draw(page,roof):
     expect(page.get_by_role('status')).to_have_text('Custom roof outline applied')
 
 def drag(page,x,y):
+    page.locator('.canvas svg').scroll_into_view_if_needed()
     panel=page.locator('rect.panel').first
     oldx=float(panel.get_attribute('x'));oldy=float(panel.get_attribute('y'))
     w=float(panel.get_attribute('width'));h=float(panel.get_attribute('height'))
@@ -84,6 +86,7 @@ def case(page,c):
 def run():
     for port in ports:
         with socket.socket() as s:
+            s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
             s.bind(('127.0.0.1',port))
     processes=[]
     with tempfile.TemporaryFile(mode='w+b') as logs:
