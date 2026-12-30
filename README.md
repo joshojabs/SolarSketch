@@ -16,11 +16,12 @@ I did not develop the application at the time, but that experience eventually in
 ## Features
 
 - Interactive rooftop design and panel placement
-- Configurable roof and solar panel dimensions
+- Configurable rectangular roofs and manually drawn or edited polygon roofs, including concave shapes
+- Configurable solar panel dimensions
 - Panel movement and rotation
-- Overlap detection and boundary validation
-- Automatic portrait and landscape layouts
-- Solar capacity and roof coverage calculations
+- Overlap detection and strict physical roof edge/vertex containment with setback checks
+- Automatic feasible portrait and landscape grid layouts (not a global packing optimiser)
+- Solar capacity and roof coverage calculations (custom polygon inset area with nonzero setback is not yet calculated)
 - Database-backed design storage
 - JSON export
 
@@ -46,6 +47,12 @@ I did not develop the application at the time, but that experience eventually in
 SolarSketch started as a simple JavaScript and HTML5 Canvas prototype before evolving into a full-stack application.
 
 The project follows a specification-driven, AI-assisted development approach, with an emphasis on readable code, mathematical correctness, testing and maintainability.
+
+## Boundary tests
+
+Run the shared frontend boundary tests from the repository root with Node 22.18+: `node --test tests/roof-boundaries.test.mjs`. In `web/`, run `npm ci && npm test && npm run build`. In `engine/`, install `requirements.txt` and run `python -m pytest -q`.
+
+Optional live browser smoke test (from the repository root, with ports 8000, 3001 and 5173 free): install dependencies in `web/` and `api/` (`npm ci` and `npm install`, respectively), install the engine requirements and `playwright`, run `python -m playwright install chromium`, then run `python tests/browser_boundary_smoke.py`. Alternatively set `CHROMIUM_PATH` to an installed Chromium executable. This tests the editor, live validation and JSON export without a MySQL database; database CRUD is not exercised.
 
 ## Project Status
 
