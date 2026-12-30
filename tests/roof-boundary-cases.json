@@ -1,0 +1,462 @@
+[
+  {
+    "id": 1,
+    "description": "Panel entirely inside a rectangular roof",
+    "roof": {
+      "width": 6,
+      "height": 4,
+      "setback": 0
+    },
+    "panel": {
+      "id": "one",
+      "x": 1,
+      "y": 1,
+      "width": 1,
+      "height": 1.7,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": true
+  },
+  {
+    "id": 2,
+    "description": "Panel entirely outside the roof",
+    "roof": {
+      "width": 6,
+      "height": 4,
+      "setback": 0
+    },
+    "panel": {
+      "id": "one",
+      "x": 7,
+      "y": 1,
+      "width": 1,
+      "height": 1.7,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": false
+  },
+  {
+    "id": 3,
+    "description": "Panel partially outside the roof",
+    "roof": {
+      "width": 6,
+      "height": 4,
+      "setback": 0
+    },
+    "panel": {
+      "id": "one",
+      "x": 5.5,
+      "y": 1,
+      "width": 1,
+      "height": 1.7,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": false
+  },
+  {
+    "id": 4,
+    "description": "Panel touching a roof edge",
+    "roof": {
+      "width": 6,
+      "height": 4,
+      "setback": 0
+    },
+    "panel": {
+      "id": "one",
+      "x": 0,
+      "y": 1,
+      "width": 1,
+      "height": 1.7,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": false
+  },
+  {
+    "id": 5,
+    "description": "Panel touching an inward roof vertex only",
+    "roof": {
+      "width": 6,
+      "height": 6,
+      "setback": 0,
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 6,
+          "y": 0
+        },
+        {
+          "x": 6,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 6
+        },
+        {
+          "x": 3,
+          "y": 3
+        },
+        {
+          "x": 2,
+          "y": 6
+        },
+        {
+          "x": 0,
+          "y": 6
+        }
+      ]
+    },
+    "panel": {
+      "id": "one",
+      "x": 2,
+      "y": 2,
+      "width": 2,
+      "height": 1,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": false
+  },
+  {
+    "id": 6,
+    "description": "Panel entirely inside a concave roof",
+    "roof": {
+      "width": 6,
+      "height": 6,
+      "setback": 0,
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 6,
+          "y": 0
+        },
+        {
+          "x": 6,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 6
+        },
+        {
+          "x": 0,
+          "y": 6
+        }
+      ]
+    },
+    "panel": {
+      "id": "one",
+      "x": 0.5,
+      "y": 2.6,
+      "width": 1,
+      "height": 1.7,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": true
+  },
+  {
+    "id": 7,
+    "description": "Panel crossing a concave roof boundary with all four corners inside",
+    "roof": {
+      "width": 6,
+      "height": 6,
+      "setback": 0,
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 6,
+          "y": 0
+        },
+        {
+          "x": 6,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 6
+        },
+        {
+          "x": 0,
+          "y": 6
+        }
+      ]
+    },
+    "panel": {
+      "id": "one",
+      "x": 1,
+      "y": 3,
+      "width": 4,
+      "height": 1,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": false
+  },
+  {
+    "id": 8,
+    "description": "Rotated panel crossing a roof edge",
+    "roof": {
+      "width": 6,
+      "height": 4,
+      "setback": 0
+    },
+    "panel": {
+      "id": "one",
+      "x": 2.45,
+      "y": 2.45,
+      "width": 0.8,
+      "height": 1.7,
+      "watts": 400,
+      "rotation": 90
+    },
+    "accepted": false,
+    "beforeRotation": {
+      "id": "one",
+      "x": 2,
+      "y": 2.9,
+      "width": 1.7,
+      "height": 0.8,
+      "watts": 400,
+      "rotation": 0
+    }
+  },
+  {
+    "id": 9,
+    "description": "Floating-point near-contact is rejected",
+    "roof": {
+      "width": 6,
+      "height": 4,
+      "setback": 0
+    },
+    "panel": {
+      "id": "one",
+      "x": 1e-09,
+      "y": 1,
+      "width": 1,
+      "height": 1.7,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": false
+  },
+  {
+    "id": 10,
+    "description": "Positive physical clearance is accepted",
+    "roof": {
+      "width": 6,
+      "height": 4,
+      "setback": 0
+    },
+    "panel": {
+      "id": "one",
+      "x": 0.0001,
+      "y": 1,
+      "width": 1,
+      "height": 1.7,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": true
+  },
+  {
+    "id": 11,
+    "description": "Exact positive setback boundary is accepted",
+    "roof": {
+      "width": 6,
+      "height": 4,
+      "setback": 0.2
+    },
+    "panel": {
+      "id": "one",
+      "x": 0.2,
+      "y": 0.2,
+      "width": 1,
+      "height": 1.7,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": true
+  },
+  {
+    "id": 12,
+    "description": "Setback violation is rejected",
+    "roof": {
+      "width": 6,
+      "height": 4,
+      "setback": 0.2
+    },
+    "panel": {
+      "id": "one",
+      "x": 0.1,
+      "y": 1,
+      "width": 1,
+      "height": 1.7,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": false
+  },
+  {
+    "id": 13,
+    "description": "Concave interior works with reversed vertex winding",
+    "roof": {
+      "width": 6,
+      "height": 6,
+      "setback": 0,
+      "vertices": [
+        {
+          "x": 0,
+          "y": 6
+        },
+        {
+          "x": 2,
+          "y": 6
+        },
+        {
+          "x": 2,
+          "y": 2
+        },
+        {
+          "x": 4,
+          "y": 2
+        },
+        {
+          "x": 4,
+          "y": 6
+        },
+        {
+          "x": 6,
+          "y": 6
+        },
+        {
+          "x": 6,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    "panel": {
+      "id": "one",
+      "x": 0.5,
+      "y": 2.6,
+      "width": 1,
+      "height": 1.7,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": true
+  },
+  {
+    "id": 14,
+    "description": "Panel within polygon but too close to concave notch",
+    "roof": {
+      "width": 6,
+      "height": 6,
+      "setback": 0.2,
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 6,
+          "y": 0
+        },
+        {
+          "x": 6,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 6
+        },
+        {
+          "x": 0,
+          "y": 6
+        }
+      ]
+    },
+    "panel": {
+      "id": "one",
+      "x": 0.95,
+      "y": 3,
+      "width": 1,
+      "height": 1,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": false
+  },
+  {
+    "id": 15,
+    "description": "Panel touching a rectangular roof vertex",
+    "roof": {
+      "width": 6,
+      "height": 4,
+      "setback": 0
+    },
+    "panel": {
+      "id": "one",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1,
+      "watts": 400,
+      "rotation": 0
+    },
+    "accepted": false
+  }
+]
